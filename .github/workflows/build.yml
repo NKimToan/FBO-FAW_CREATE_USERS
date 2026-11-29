@@ -1,0 +1,45 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]        # moi lan day code len main: build thu, kiem tra co loi khong
+    tags: ['v*']            # day tag v1.0.0, v1.1.0...: build + tao ban phat hanh (Release)
+  workflow_dispatch:        # cho phep bam chay tay trong tab Actions
+
+permissions:
+  contents: write           # can de tao Release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Lay source
+        uses: actions/checkout@v4
+
+      - name: Build FBO_CreateUser.exe
+        shell: cmd
+        run: build.bat < NUL
+
+      - name: Kiem tra file exe
+        shell: pwsh
+        run: if (-not (Test-Path FBO_CreateUser.exe)) { throw "Build that bai: khong co FBO_CreateUser.exe" }
+
+      - name: Dong goi zip (exe + file Excel mau)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item FBO_CreateUser.exe, Mau_Excel_Tao_User.xlsx dist/
+          Compress-Archive -Path dist/* -DestinationPath FBO_CreateUser.zip
+
+      - name: Luu file build (tai ve tu tab Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: FBO_CreateUser
+          path: FBO_CreateUser.zip
+
+      - name: Tao Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" FBO_CreateUser.zip --title "FBO_CreateUser ${{ github.ref_name }}" --generate-notes
