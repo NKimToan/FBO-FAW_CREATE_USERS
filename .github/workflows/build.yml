@@ -22,7 +22,8 @@ jobs:
 
       - name: Kiem tra file exe
         shell: pwsh
-        run: if (-not (Test-Path FBO_CreateUser.exe)) { throw "Build that bai: khong co FBO_CreateUser.exe" }
+        run: |
+          if (-not (Test-Path FBO_CreateUser.exe)) { throw "Build that bai - khong co FBO_CreateUser.exe" }
 
       - name: Dong goi zip (exe + file Excel mau)
         shell: pwsh
